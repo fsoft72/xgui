@@ -83,3 +83,4 @@
 - `Makefile.gtk` tracks header dependencies (`-MMD`): changing a header left stale objects with a different class layout. Run `make clean` once after updating.
 - Tests: new `view_model_test`, `tree_state_test`, `text_utf8_test`, `calendar_test`, `modal_destroy_test`, `box_expand_test`. The runner stops with a clear message when `gtk4-broadwayd` (package `libgtk-4-bin` on Debian/Ubuntu) is missing.
 - The Python bindings build and run on GTK 4 (checked with `tests/python_test` and `tests/python_tests`).
+- `dialog_test` waits before closing the file dialogs: GTK 4.24.1 can crash in its own file chooser when it is closed while the folder is loading (reproduced with a program using only GTK).

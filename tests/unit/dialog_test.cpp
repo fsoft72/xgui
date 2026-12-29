@@ -24,6 +24,12 @@ static GtkWidget * find_button(GtkWidget * w, std::string const &label)
 	return NULL;
 }
 
+/**
+ * Delay before closing a file dialog, in ms. GTK 4 (seen with 4.24.1, also without xgui) may crash inside its own
+ * file chooser when it is closed while the folder is still loading, so the test lets it finish.
+ */
+static guint const FILE_DIALOG_DELAY = 1000;
+
 /** Answers the visible dialog window, retrying until it shows up. */
 static gboolean answer_dialog(gpointer)
 {
@@ -70,11 +76,11 @@ int main()
 	xgui::FileExtensionsVector filters;
 	filters.push_back(xgui::FileExtension("Text", "*.txt"));
 	g_answer.clear();
-	g_timeout_add(100, answer_dialog, NULL);
+	g_timeout_add(FILE_DIALOG_DELAY, answer_dialog, NULL);
 	xgui::StrVector files = xgui::Master::OpenFileDialog(0, filters, "Open", "", false);
 	if (!files.empty()) { std::fprintf(stderr, "closed open dialog returned files\n"); ++failures; }
 
-	g_timeout_add(100, answer_dialog, NULL);
+	g_timeout_add(FILE_DIALOG_DELAY, answer_dialog, NULL);
 	std::string file = xgui::Master::SaveFileDialog(0, filters, "Save", "/tmp", "out.txt");
 	if (!file.empty()) { std::fprintf(stderr, "closed save dialog returned '%s'\n", file.c_str()); ++failures; }
 	return failures ? 1 : 0;
