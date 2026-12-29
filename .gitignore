@@ -18,3 +18,4 @@ Makefile
 xgui-example
 output/__pycache__/
 layout_debugger
+.codegraph/
