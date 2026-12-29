@@ -86,3 +86,4 @@
 - `dialog_test` waits before closing the file dialogs: GTK 4.24.1 can crash in its own file chooser when it is closed while the folder is loading (reproduced with a program using only GTK).
 - JSON menu items accept `item-type` (`separator`, `check`, `radio_begin`, `radio_end`): the item type could not be given in JSON, because `type` is the class of the node.
 - JSON examples: Slider and Progressbar use `value` (not `pos`), Tab uses `selected-num` (not `selected-index`, also fixed in `tab.md`); the menus of examples 13 and 15 are children of the window, so they are created, with their separators and check items. `examples_test` now fails on unknown properties and refused nodes, and checks these menus.
+- All the files in `examples` use LF line endings.
