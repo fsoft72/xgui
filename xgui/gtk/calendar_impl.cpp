@@ -71,18 +71,12 @@ namespace xguimpl
 			return true;
 		}
 		else if (name == "date") {
-			std::string::size_type year_end, month_end;
-			
-			if ((year_end = vals.find('-')) == std::string::npos) return true;
-			if ((month_end = vals.find('-', year_end)) == std::string::npos) return true;
-	
-			std::string year = vals.substr(0, year_end);
-			std::string month = vals.substr(year_end+1, month_end);
-			std::string day = vals.substr(month_end+1, std::string::npos);
-			
-			setDay(xgui::semantic_cast<int>(day));
-			setMonth(xgui::semantic_cast<int>(month));
-			setYear(xgui::semantic_cast<int>(year));
+			int year = 0, month = 0, day = 0;
+			if ( std::sscanf(vals.c_str(), "%d-%d-%d", &year, &month, &day) != 3 ) {
+				XGUI_ERROR("Invalid calendar date '" << vals << "', expected year-month-day");
+				return true;
+			}
+			setDate(year, month, day);
 			return true;
 		}
 
@@ -123,6 +117,26 @@ namespace xguimpl
 	void Calendar::setYear(int val)
 	{
 		g_object_set(G_OBJECT(widget), "year", val, NULL);
+	}
+
+	void Calendar::setDate(int year, int month, int day)
+	{
+		bool valid = (year > 0) && (year <= 9999) && (month >= 1) && (month <= 12) && (day >= 1)
+		          && g_date_valid_dmy((GDateDay)day, (GDateMonth)month, (GDateYear)year);
+		if ( !valid ) {
+			XGUI_ERROR("Invalid calendar date " << year << "-" << month << "-" << day);
+			return;
+		}
+		if ( (year == getYear()) && (month == getMonth()) && (day == getDay()) ) return;
+
+		// Every property must give a valid date: go through the first day, which exists in every month
+		g_signal_handlers_block_by_func(widget, (void*)OnSelect, this);
+		setDay(1);
+		setYear(year);
+		setMonth(month);
+		setDay(day);
+		g_signal_handlers_unblock_by_func(widget, (void*)OnSelect, this);
+		OnSelect(widget, this);
 	}
 
 	void Calendar::OnSelect ( GtkWidget * w, Calendar * cal )

@@ -4,6 +4,7 @@ pexplorer
 
 # Build artifacts
 *.o
+*.d
 tests/debug
 output/xml
 output/main

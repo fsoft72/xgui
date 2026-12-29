@@ -35,7 +35,7 @@ static GtkWidget * MkWindow(xgui::Window * modal_parent)
 namespace xguimpl
 {
 	Window::Window(xgui::Window * parent)
-	: Widget(MkWindow(parent)), this_window(0), vbox(0), status(0), modal_loop(0), modal_response(-1), pointer_x(0), pointer_y(0)
+	: Widget(MkWindow(parent)), this_window(0), vbox(0), status(0), modal(0), pointer_x(0), pointer_y(0)
 	{
 		vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 		gtk_window_set_child( GTK_WINDOW(widget), vbox );
@@ -46,11 +46,13 @@ namespace xguimpl
 	}
 
 	Window::Window(GtkWidget * real_w)
-	: Widget(real_w), this_window(0), vbox(0), status(0), modal_loop(0), modal_response(-1), pointer_x(0), pointer_y(0) { }
+	: Widget(real_w), this_window(0), vbox(0), status(0), modal(0), pointer_x(0), pointer_y(0) { }
 
 	Window::~Window()
 	{
-		if (modal_loop) g_main_loop_quit(modal_loop);
+		if (!modal) return;
+		modal->window_destroyed = true;
+		g_main_loop_quit(modal->loop);
 	}
 
 	void Window::setAccessor(xgui::Widget * w)
@@ -153,29 +155,32 @@ namespace xguimpl
 	int Window::modalRun()
 	{
 		if ( !this_window->isModal() ) return -1;
-		if ( modal_loop ) return -1;
+		if ( modal ) return -1;
 
-		modal_response = -1;
-		modal_loop = g_main_loop_new(NULL, FALSE);
+		ModalState state = { g_main_loop_new(NULL, FALSE), -1, false };
+		modal = &state;
 		gulong close_id = g_signal_connect ( G_OBJECT ( widget ), "close-request", G_CALLBACK ( OnModalClose ), this );
 
 		gtk_window_set_modal ( GTK_WINDOW( widget ), TRUE );
 		gtk_window_present ( GTK_WINDOW( widget ) );
-		runNestedLoop ( modal_loop );
+		runNestedLoop ( state.loop );
+		g_main_loop_unref ( state.loop );
 
-		g_main_loop_unref ( modal_loop );
-		modal_loop = 0;
+		// The window may have been destroyed by a callback: this object is gone too
+		if ( state.window_destroyed ) return state.response;
+
+		modal = 0;
 		g_signal_handler_disconnect ( widget, close_id );
 		gtk_window_set_modal ( GTK_WINDOW( widget ), FALSE );
 
-		return modal_response;
+		return state.response;
 	}
 
 	void Window::modalReturn(int response)
 	{
-		if ( !this_window->isModal() || !modal_loop ) return;
-		modal_response = response;
-		g_main_loop_quit ( modal_loop );
+		if ( !this_window->isModal() || !modal ) return;
+		modal->response = response;
+		g_main_loop_quit ( modal->loop );
 	}
 
 	void Window::reorderChildren()
@@ -258,8 +263,9 @@ namespace xguimpl
 	gboolean Window::OnModalClose ( GtkWindow * w, Window * xw )
 	{
 		// Like gtk_dialog_run(): closing a modal window ends modalRun() with -1 but keeps the window
-		xw->modal_response = -1;
-		if ( xw->modal_loop ) g_main_loop_quit ( xw->modal_loop );
+		if ( !xw->modal ) return TRUE;
+		xw->modal->response = -1;
+		g_main_loop_quit ( xw->modal->loop );
 		return TRUE;
 	}
 

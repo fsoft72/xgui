@@ -36,6 +36,8 @@ namespace xguimpl
 		void setMonth(int);
 		void setDay(int);
 		void setYear(int);
+		/** Selects a whole date, reporting onchange once; an invalid date is refused. */
+		void setDate(int year, int month, int day);
 
 		static void OnSelect ( GtkWidget * w, Calendar * cal );
 	};

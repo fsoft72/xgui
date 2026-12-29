@@ -59,7 +59,16 @@ int main()
 	button->linkEvent("onkeydown", &key_cb);
 
 	int failures = 0;
-	// One click gesture for the four mouse events, one key controller
+	// Button and key events must reach the widget before GTK swallows them (a GtkButton claims the click)
+	if (gtk_event_controller_get_propagation_phase(impl->button_controller) != GTK_PHASE_CAPTURE) {
+		std::fprintf(stderr, "simple widgets must use the capture phase\n");
+		++failures;
+	}
+	if (impl->countPress(1, 1000, 5, 5) != 1 || impl->countPress(1, 1050, 5, 5) != 2 || impl->countPress(1, 9000, 5, 5) != 1) {
+		std::fprintf(stderr, "wrong double click detection\n");
+		++failures;
+	}
+	// One button controller for the four mouse events, one key controller
 	if (count_controllers(impl->widget) != before + 2) {
 		std::fprintf(stderr, "expected 2 new controllers, got %u\n", count_controllers(impl->widget) - before);
 		++failures;

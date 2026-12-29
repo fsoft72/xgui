@@ -228,6 +228,45 @@ namespace xguimpl
 		return row;
 	}
 
+	XguiRow * Tree::ensureRow ( xgui::Model * node )
+	{
+		XguiRow * row = node ? rowOf(node) : 0;
+		if ( row || !node ) return row;
+
+		// The top level rows always exist: only the children of a node may be missing
+		xgui::Model * parent = int_parent(node);
+		if ( !parent || !ensureRow(parent) ) return 0;
+
+		GListModel * children = childrenOf(parent);
+		if ( children ) g_object_unref ( children );
+		return rowOf(node);
+	}
+
+	void Tree::restoreSelection ( xgui::Model * node )
+	{
+		GtkTreeListRow * list_row = listRowOf ( node, false );
+		if ( !list_row ) return;
+
+		bool was_updating = updating;
+		updating = true;
+		gtk_single_selection_set_selected ( selection, gtk_tree_list_row_get_position ( list_row ) );
+		updating = was_updating;
+		g_object_unref ( list_row );
+	}
+
+	void Tree::reloadRow ( xgui::Model * node )
+	{
+		XguiRow * row = rowOf ( node );
+		xgui::Model * parent = int_parent(node);
+		GListStore * store = parent ? storeOf ( parent ) : 0;
+		guint pos = 0;
+		if ( !row || !store || !g_list_store_find ( store, row, &pos ) ) return;
+
+		gpointer same[1] = { row };
+		g_list_store_splice ( store, pos, 1, same, 1 );
+		if ( isSelectionCached ( node ) ) restoreSelection ( node );
+	}
+
 	void Tree::forgetSubTree ( xgui::Model * node )
 	{
 		for ( xgui::Model::iterator c = node->begin(); c != node->end(); ++c )
@@ -249,7 +288,7 @@ namespace xguimpl
 		if ( found != child_stores.end() ) return G_LIST_MODEL ( g_object_ref ( found->second ) );
 
 		// A node without children is not expandable until it gets its first child
-		if ( node->size() == 0 ) {
+		if ( leaf_nodes.count(node) || (node->size() == 0) ) {
 			leaf_nodes.insert ( node );
 			return NULL;
 		}
@@ -272,7 +311,7 @@ namespace xguimpl
 
 	GtkTreeListRow * Tree::listRowOf ( xgui::Model * node, bool expand_ancestors )
 	{
-		XguiRow * row = rowOf(node);
+		XguiRow * row = expand_ancestors ? ensureRow(node) : rowOf(node);
 		xgui::Model * parent = row ? int_parent(node) : 0;
 		if ( !parent ) return NULL;
 
@@ -327,21 +366,7 @@ namespace xguimpl
 		else if ( leaf_nodes.count(parent) ) {
 			// The parent was not expandable: replacing its row makes GTK ask for its children again
 			leaf_nodes.erase ( parent );
-			XguiRow * parent_row = rowOf ( parent );
-			GListStore * parent_store = storeOf ( int_parent(parent) );
-			guint pos = 0;
-			if ( parent_row && parent_store && g_list_store_find ( parent_store, parent_row, &pos ) ) {
-				bool was_selected = isSelectionCached ( parent );
-				gpointer same[1] = { parent_row };
-				g_list_store_splice ( parent_store, pos, 1, same, 1 );
-				if ( was_selected ) {
-					GtkTreeListRow * list_row = listRowOf ( parent, false );
-					if ( list_row ) {
-						gtk_single_selection_set_selected ( selection, gtk_tree_list_row_get_position ( list_row ) );
-						g_object_unref ( list_row );
-					}
-				}
-			}
+			reloadRow ( parent );
 		}
 		// Otherwise GTK did not ask for the children of the parent yet: they are created from the model when it does
 		updating = false;
@@ -361,6 +386,13 @@ namespace xguimpl
 		forgetSubTree ( child );
 		updating = true;
 		if ( found ) g_list_store_remove ( store, pos );
+		if ( found && (store != root_store) && (g_list_model_get_n_items ( G_LIST_MODEL(store) ) == 0) ) {
+			// The parent lost its last child: it is a leaf again, without expander (the model still holds the child here)
+			g_object_unref ( store );
+			child_stores.erase ( parent );
+			leaf_nodes.insert ( parent );
+			reloadRow ( parent );
+		}
 		updating = false;
 
 		notifyRefresh();
@@ -369,9 +401,11 @@ namespace xguimpl
 	void Tree::refresh()
 	{
 		xgui::Model * model = this_tree->getModel();
-		if ( (!root_store) || (!model) ) return;
+		if ( !root_store ) return;
 
+		// Without a model the rows are cleared. The new rows are not selected
 		updating = true;
+		clearSelectionsCache();
 		for ( std::map<xgui::Model *, GListStore *>::iterator s = child_stores.begin(); s != child_stores.end(); ++s )
 			g_object_unref ( s->second );
 		child_stores.clear();
@@ -379,7 +413,7 @@ namespace xguimpl
 		rows.clear();
 
 		std::vector<gpointer> items;
-		for ( xgui::Model::iterator iter = model->begin(); iter != model->end(); ++iter )
+		if ( model ) for ( xgui::Model::iterator iter = model->begin(); iter != model->end(); ++iter )
 			items.push_back ( newRow ( dynamic_cast<xgui::Model *>(*iter) ) );
 
 		g_list_store_splice ( root_store, 0, g_list_model_get_n_items ( G_LIST_MODEL(root_store) ), items.data(), items.size() );
@@ -427,14 +461,14 @@ namespace xguimpl
 
 	void Tree::check(xgui::Model * parent, int pos, bool state)
 	{
-		XguiRow * row = rowOf ( parent->getChild(pos) );
+		XguiRow * row = ensureRow ( parent->getChild(pos) );
 		if ( row ) xgui_row_set_checked ( row, state );
 	}
 
 	void Tree::checkAll(xgui::Model * parent, bool state)
 	{
 		for (xgui::Model::iterator i = parent->begin(); i != parent->end(); ++i) {
-			XguiRow * row = rowOf ( dynamic_cast<xgui::Model*>(*i) );
+			XguiRow * row = ensureRow ( dynamic_cast<xgui::Model*>(*i) );
 			if ( row ) xgui_row_set_checked ( row, state );
 		}
 	}
@@ -517,6 +551,7 @@ namespace xguimpl
 		gpointer state = int_expanded_data ( gtk_tree_list_row_get_expanded ( list_row ) );
 		if ( g_object_get_data ( G_OBJECT(list_row), EXPANDED_KEY ) == state ) return;
 		g_object_set_data ( G_OBJECT(list_row), EXPANDED_KEY, state );
+		if ( xt->updating ) return;
 
 		xgui::Callback * cb = xt->this_tree->getEvent("onexpand");
 		if (!cb) return;
@@ -561,9 +596,25 @@ namespace xguimpl
 		GListStore * store = storeOf ( node ? node : this_tree->getModel() );
 		if ( !store ) return;
 
+		// GTK rebuilds the sorted rows collapsed and not selected: remember their state (parents come before children)
+		std::vector<xgui::Model *> expanded;
+		guint n = g_list_model_get_n_items ( G_LIST_MODEL(tree_model) );
+		for ( guint i = 0; i < n; ++i ) {
+			GtkTreeListRow * list_row = GTK_TREE_LIST_ROW ( g_list_model_get_item ( G_LIST_MODEL(tree_model), i ) );
+			if ( gtk_tree_list_row_get_expanded ( list_row ) ) {
+				XguiRow * row = XGUI_ROW ( gtk_tree_list_row_get_item ( list_row ) );
+				expanded.push_back ( xgui_row_get_node ( row ) );
+				g_object_unref ( row );
+			}
+			g_object_unref ( list_row );
+		}
+
 		TreeSortInformations si = { this_tree, callback };
 		updating = true;
 		g_list_store_sort ( store, int_sort_func, &si );
+		for ( std::vector<xgui::Model *>::iterator e = expanded.begin(); e != expanded.end(); ++e )
+			expand ( *e );
+		if ( !selset_.empty() ) restoreSelection ( *selset_.begin() );
 		updating = false;
 	}
 }

@@ -15,7 +15,10 @@ GTK_OBJS = $(GTK_IMPL_PATH)/master_impl.o $(GTK_IMPL_PATH)/widget_impl.o $(GTK_I
 all: debug test
 
 %.o: %.cpp
-	$(CPP) $(CPPFLAGS) $(XGUI_INCLUDES) -c -o $@ $<
+	$(CPP) $(CPPFLAGS) $(XGUI_INCLUDES) -MMD -MP -c -o $@ $<
+
+# Header dependencies written by -MMD: a changed header rebuilds the objects using it
+-include $(XGUI_OBJS:.o=.d) $(GTK_OBJS:.o=.d) $(wildcard tests/*/*.d)
 
 
 lib: $(XGUI_OBJS) $(GTK_OBJS)
@@ -69,6 +72,7 @@ clean:
 	rm -f xgui_wrap.cpp
 	rm -rf *.o
 	rm -rf $(XGUI_IMPL_PATH)/*.o
+	rm -f $(XGUI_IMPL_PATH)/*.d $(GTK_IMPL_PATH)/*.d tests/*/*.d
 	rm -f tests/*/*.o
 	rm -rf tests/debug
 	rm -rf tests/_xguimodule.so

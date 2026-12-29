@@ -20,6 +20,11 @@ namespace xguimpl
 	/** Builds the payload of a drag: the first string of the selected row. */
 	static GdkContentProvider * int_on_drag_prepare ( GtkDragSource * source, double x, double y, DndList * li )
 	{
+		// The drag starts before the click selects the row: drag the row under the pointer, not the one selected before
+		int pos = li->positionOf ( li->rowAt ( x, y ) );
+		if ( pos >= 0 && !gtk_selection_model_is_selected ( GTK_SELECTION_MODEL(li->selection), pos ) )
+			gtk_selection_model_select_item ( GTK_SELECTION_MODEL(li->selection), pos, TRUE );
+
 		std::string data;
 		if ( !li->dragData(data) ) return NULL;
 		return gdk_content_provider_new_typed ( G_TYPE_STRING, data.c_str() );

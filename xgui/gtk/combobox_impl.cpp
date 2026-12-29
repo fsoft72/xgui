@@ -14,8 +14,8 @@
 #include "combobox.h"
 #include "callback.h"
 #include "model.h"
+#include "text_edit.h"
 
-#include <cstring>
 #include <vector>
 
 /** Data key of the list view inside the popover of an editable combobox. */
@@ -210,10 +210,10 @@ namespace xguimpl
 	void Combobox::refresh()
 	{
 		xgui::Model * model = this_cbox->getModel();
-		if (!model) return;
 
+		// Without a model the items are cleared
 		std::vector<std::string> texts;
-		for ( xgui::Model::iterator iter = model->begin(); iter != model->end(); ++iter )
+		if ( model ) for ( xgui::Model::iterator iter = model->begin(); iter != model->end(); ++iter )
 			texts.push_back ( int_node_text ( dynamic_cast<xgui::Model*>(*iter) ) );
 		std::vector<const char *> strings;
 		for ( std::vector<std::string>::iterator t = texts.begin(); t != texts.end(); ++t )
@@ -279,8 +279,8 @@ namespace xguimpl
 	{
 		if ( !entry ) return;
 		std::string str = getEntryText();
-		if ( (pos > 0) && (pos < str.size()) )
-			str.insert(pos, text);
+		if ( pos > (unsigned int)g_utf8_strlen(str.c_str(), -1) ) return;
+		str.insert(utf8Offset(str, pos), text);
 		setEntryText ( str );
 	}
 
@@ -332,7 +332,12 @@ namespace xguimpl
 	{
 		if ( menu_button ) gtk_menu_button_popup ( GTK_MENU_BUTTON(menu_button) );
 		// GtkDropDown can be opened by code through its "activate" signal, available since GTK 4.18
-		else if ( dropdown && g_signal_lookup ( "activate", GTK_TYPE_DROP_DOWN ) ) g_signal_emit_by_name ( dropdown, "activate" );
+		else if ( dropdown && g_signal_lookup ( "activate", GTK_TYPE_DROP_DOWN ) ) {
+			// Opened by code: it is not a submit of the user
+			g_signal_handlers_block_by_func ( dropdown, (void*)OnSubmit, this );
+			g_signal_emit_by_name ( dropdown, "activate" );
+			g_signal_handlers_unblock_by_func ( dropdown, (void*)OnSubmit, this );
+		}
 	}
 
 	void Combobox::popdown()
@@ -385,10 +390,7 @@ namespace xguimpl
 	void Combobox::OnTextInsert ( GtkEditable * editable, gchar * new_text, gint new_text_length, gint * position, Combobox * e )
 	{
 		if ( !new_text_length || e->updating ) return;
-		if ( new_text_length < 0 ) new_text_length = std::strlen ( new_text );
-
-		std::string text_after_change = gtk_editable_get_text( editable );
-		text_after_change.insert(*position, new_text, new_text_length);
+		std::string text_after_change = textAfterInsert ( editable, new_text, new_text_length, *position );
 
 		g_signal_handlers_block_by_func ( G_OBJECT ( editable ), (void*)OnTextInsert, e );
 		if ( e->notifyChange ( text_after_change ) ) {
@@ -403,9 +405,7 @@ namespace xguimpl
 	{
 		if ( e->updating ) return;
 
-		std::string text_after_change = gtk_editable_get_text( editable );
-		if ( end_pos < 0 ) end_pos = text_after_change.size();
-		text_after_change.erase(start_pos, end_pos - start_pos);
+		std::string text_after_change = textAfterDelete ( editable, start_pos, end_pos );
 
 		g_signal_handlers_block_by_func ( G_OBJECT ( editable ), (void*)OnTextDelete, e );
 		if ( e->notifyChange ( text_after_change ) ) {

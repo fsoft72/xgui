@@ -91,7 +91,7 @@ namespace xguimpl
 
 	Menu::~Menu()
 	{
-		if (popup) gtk_widget_unparent(popup);
+		dropPopup();
 
 		for (MenuItemMap::iterator i = items_map.begin(); i != items_map.end(); ++i)
 			if (i->second.icon) i->second.icon->unref();
@@ -296,12 +296,21 @@ namespace xguimpl
 		items_map.erase(e);
 	}
 
+	void Menu::dropPopup()
+	{
+		if (!popup) return;
+		GtkWidget * old = popup;
+		g_object_remove_weak_pointer ( G_OBJECT(old), (gpointer *)&popup );
+		popup = 0;
+		gtk_widget_unparent ( old );
+	}
+
 	void Menu::popupMenu(std::string const &id)
 	{
 		MenuItemMap::iterator e = items_map.find(id);
 		if ( (e == items_map.end()) || !e->second.submenu || !window_widget ) return;
 
-		if (popup) gtk_widget_unparent ( popup );
+		dropPopup();
 
 		// The popover is placed at the last pointer position seen inside the window
 		GtkWidget * anchor = gtk_window_get_child ( GTK_WINDOW(window_widget) );
@@ -316,7 +325,10 @@ namespace xguimpl
 		GdkRectangle where = { (int)out.x, (int)out.y, 1, 1 };
 		gtk_popover_set_pointing_to ( GTK_POPOVER(popup), &where );
 		gtk_popover_set_has_arrow ( GTK_POPOVER(popup), FALSE );
-		g_signal_connect ( popup, "closed", G_CALLBACK ( OnPopupClosed ), this );
+		// As a context menu, it opens with its corner at the pointer
+		gtk_widget_set_halign ( popup, GTK_ALIGN_START );
+		// It is not removed on "closed": GTK activates the chosen item after closing, and needs the popover in the window
+		g_object_add_weak_pointer ( G_OBJECT(popup), (gpointer *)&popup );
 		gtk_popover_popup ( GTK_POPOVER(popup) );
 	}
 
@@ -450,12 +462,5 @@ namespace xguimpl
 		// As with GTK 3 radio menu items, the item losing the selection is reported first
 		if ( !previous.empty() && (previous != selected) ) w->notifySelect ( previous, 0 );
 		w->notifySelect ( selected, 1 );
-	}
-
-	void Menu::OnPopupClosed(GtkPopover * popover, Menu * w)
-	{
-		if (w->popup != GTK_WIDGET(popover)) return;
-		gtk_widget_unparent ( w->popup );
-		w->popup = 0;
 	}
 }

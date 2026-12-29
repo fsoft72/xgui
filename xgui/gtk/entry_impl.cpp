@@ -12,6 +12,7 @@
 
 #include "entry.h"
 #include "entry_impl.h"
+#include "text_edit.h"
 #include "callback.h"
 
 static GtkWidget * MkEntryWidget(std::string const &text, int maxlen, bool editable, bool password_mode)
@@ -138,8 +139,8 @@ namespace xguimpl
 	void Entry::insertText(std::string const &text, int pos)
 	{
 		std::string str = gtk_editable_get_text( GTK_EDITABLE(widget) );
-		if ( (pos > 0) && (((unsigned int)pos) < str.size()) )
-			str.insert(pos, text);
+		if ( (pos < 0) || (pos > g_utf8_strlen(str.c_str(), -1)) ) return;
+		str.insert(utf8Offset(str, pos), text);
 		gtk_editable_set_text( GTK_EDITABLE(widget), str.c_str() );
 	}
 	
@@ -182,8 +183,7 @@ namespace xguimpl
 		g_signal_handlers_block_by_func ( G_OBJECT ( editable ), (void*)OnTextInsert, e );
 		bool text_approved = true;
 	
-		std::string text_after_change = gtk_editable_get_text( GTK_EDITABLE(editable) );
-		text_after_change.insert(*position, new_text, new_text_length);
+		std::string text_after_change = textAfterInsert( GTK_EDITABLE(editable), new_text, new_text_length, *position );
 	
 		xgui::Callback * base_cb = e->this_entry->getEvent("onchange");
 		if (base_cb) {
@@ -207,8 +207,7 @@ namespace xguimpl
 		g_signal_handlers_block_by_func ( G_OBJECT ( editable ), (void*)OnTextDelete, e );
 		bool deletion_approved = true;
 	
-		std::string text_after_change = gtk_editable_get_text( GTK_EDITABLE(editable) );
-		text_after_change.erase(start_pos, end_pos - start_pos);
+		std::string text_after_change = textAfterDelete( editable, start_pos, end_pos );
 	
 		xgui::TextCallback * cb = dynamic_cast<xgui::TextCallback *>(e->this_entry->getEvent("onchange"));
 		if ( cb ) 

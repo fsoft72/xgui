@@ -83,6 +83,12 @@ namespace xguimpl
 		GListStore * storeOf ( xgui::Model * parent );
 		/** Creates the row of a node and remembers it (its children get rows when GTK asks for them). */
 		XguiRow * newRow ( xgui::Model * node );
+		/** Returns the row of a node, creating the rows GTK did not ask for yet; NULL if the node is not in the model. */
+		XguiRow * ensureRow ( xgui::Model * node );
+		/** Replaces the row of a node, so that GTK asks for its children again; keeps it selected. */
+		void reloadRow ( xgui::Model * node );
+		/** Selects the row of a node without reporting it. */
+		void restoreSelection ( xgui::Model * node );
 		/** Forgets the rows of a node and of all its descendants. */
 		void forgetSubTree ( xgui::Model * node );
 		/** Returns the children store of a node, creating it from the model; NULL for a node without children. */

@@ -65,7 +65,10 @@ namespace xguimpl
 		GSimpleAction * radio_action;
 
 		GtkWidget * window_widget;
+		/** The last context menu shown; it stays (hidden) until the next one, NULL if GTK destroyed it. */
 		GtkWidget * popup;
+		/** Removes the last context menu. */
+		void dropPopup();
 
 		Menu ( GtkWidget * real_w );
 		Menu ( xgui::Window * parent, bool visible );
@@ -106,7 +109,6 @@ namespace xguimpl
 
 		static void OnActionActivate(GSimpleAction * action, GVariant * parameter, Menu * w);
 		static void OnRadioActivate(GSimpleAction * action, GVariant * parameter, Menu * w);
-		static void OnPopupClosed(GtkPopover * popover, Menu * w);
 	};
 }
 

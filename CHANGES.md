@@ -67,3 +67,19 @@
 - The GTK backend requires GTK 4.12 or newer (developed and tested with 4.20); opening a not editable Combobox by code (`popup()`) needs GTK 4.18. The unit tests compile with deprecation warnings enabled and the backend check fails on any deprecated GTK 4 API.
 - Documentation: README and COMPILING list `libgtk-4-dev` and `gtk4-broadwayd`; the API docs describe `Master::SetApplicationId`, the GTK 4 threading rule (`RegisterIdleCallback`), the unsupported window `position` and `onmove`, and menu item icons/events.
 - Known gaps: the Python bindings were not rebuilt on this machine (`swig` is not installed); `make -f Makefile.gtk pexplorer` fails because `tests/pexplorer` is not in the repository (unrelated to the port).
+
+## 2026-12-29 - GTK 4 backend review
+
+- Fixed use after free when the model of a List or Tree is replaced or removed: `View::setModel()` releases the old model only after the view is refreshed, `setModel(0)` empties the view, and `refresh()` clears the selection cache (a row selected before a refresh could not be reported as selected again).
+- Fixed use after free when a modal window is destroyed while `modalRun()` is running; the value given to `modalReturn()` is kept.
+- Mouse and key events reach the simple widgets before GTK handles them: Button lost `onmouseup`/`onmouseclick`, Entry and Spin all the mouse events, `onkeydown` and `onkeypress`. Buttons use a `GtkEventControllerLegacy` instead of a `GtkGestureClick`, which GTK cancels when an inner widget claims the click. Events of the popovers of a widget are ignored.
+- Fixed `Menu::popupMenu()`: choosing an item did nothing, because the popover was removed before GTK activated the action. The menu opens with its corner at the pointer.
+- Tree: `check()`, `checkAll()`, `select()` and `expand()` work on nodes below parents that were never expanded; `sort()` keeps expansion and selection; a node losing its last child loses its expander.
+- `onchange` of Entry, Spin and Combobox gets valid text with non ASCII characters (GTK positions count characters, not bytes). `insertText()` counts characters too and also inserts at the start and at the end.
+- Calendar: fixed the parsing of the `date` property (the day was read from the month); the date is set in one step, `onchange` is called once and invalid dates are refused.
+- HBox and VBox children expand only when `expand` is set, also if their descendants expand. The last List column takes the remaining width, as with GTK 3.
+- Combobox: `popup()` no longer calls `onsubmit`.
+- DndList: dragging a row that is not selected drags that row.
+- `Makefile.gtk` tracks header dependencies (`-MMD`): changing a header left stale objects with a different class layout. Run `make clean` once after updating.
+- Tests: new `view_model_test`, `tree_state_test`, `text_utf8_test`, `calendar_test`, `modal_destroy_test`, `box_expand_test`. The runner stops with a clear message when `gtk4-broadwayd` (package `libgtk-4-bin` on Debian/Ubuntu) is missing.
+- The Python bindings build and run on GTK 4 (checked with `tests/python_test` and `tests/python_tests`).

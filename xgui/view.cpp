@@ -85,18 +85,25 @@ namespace xgui
 
 	View::~View() 
 	{
-		setModel(0);
+		// No refresh here: the derived widget is already destroyed
+		if (model_) { model_->unlinkView(this); model_->unref(); }
 	}
 
 	int View::setModel ( xgui::Model * vmodel )
 	{
 		if (vmodel == model_) return 0;
-		if (model_) { model_->unlinkView(this); model_->unref(); }
+		xgui::Model * old_model = model_;
+		if (old_model) old_model->unlinkView(this);
 		model_ = vmodel;
 		if (model_) {
 			model_->ref();
 			model_->linkView ( this );
 		}
+		else
+			refresh();
+
+		// Released last: the rows of the view point to its nodes until the refresh
+		if (old_model) old_model->unref();
 		return 1;
 	}
 

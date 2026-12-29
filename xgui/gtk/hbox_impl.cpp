@@ -40,7 +40,10 @@ namespace xguimpl
 
 	void HBox::addChild(xgui::Widget * w)
 	{
-		gtk_box_append ( GTK_BOX ( widget ), GTK_WIDGET ( w->getImpl()->widget ) );
+		GtkWidget * child = GTK_WIDGET ( w->getImpl()->widget );
+		// An explicit value: otherwise GTK 4 expands the child when any of its descendants expands
+		gtk_widget_set_hexpand ( child, FALSE );
+		gtk_box_append ( GTK_BOX ( widget ), child );
 	}
 
 	void HBox::setExpand(xgui::Widget * w, float expand)

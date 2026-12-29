@@ -33,11 +33,17 @@ namespace xguimpl
 		int last_w, last_h;
 
 		/** Event controllers, created on demand by linkEvent(). */
-		GtkGesture * click_gesture;
+		GtkEventController * button_controller;
 		GtkEventController * motion_controller;
 		GtkEventController * key_controller;
 		GtkEventController * focus_controller;
 		guint resize_tick_id;
+
+		/** Last button press, used to count the clicks of a double click. */
+		guint32 press_time;
+		guint press_button;
+		int press_count;
+		double press_x, press_y;
 
 		Widget(GtkWidget * real_w);
 		virtual ~Widget();
@@ -57,11 +63,20 @@ namespace xguimpl
 
 		/**
 		 * The widget that takes the keyboard focus (a wrapped widget may differ from the container one).
-		 * Input controllers are attached to the container widget: events of the inner widgets reach it in bubble phase.
+		 * Input controllers are attached to the container widget: see addInputController().
 		 */
 		virtual GtkWidget * eventWidget();
 
-		void ensureClickGesture();
+		void ensureButtonController();
+		/**
+		 * Attaches an input controller. The simple widgets see the events before GTK handles them, otherwise the GTK
+		 * widgets inside them (buttons, text fields) would swallow them; containers see what their children left.
+		 */
+		void addInputController ( GtkEventController * ctrl );
+		/** Returns true for the events of this window; those of the popovers of the widget (e.g. a drop down list) are ignored. */
+		bool isOwnEvent ( GtkEventController * ctrl );
+		/** Counts the consecutive presses of a button (1, 2, 3, then again 1). */
+		int countPress ( guint button, guint32 time, double x, double y );
 		void ensureMotionController();
 		void ensureKeyController();
 		void ensureFocusController();
@@ -77,8 +92,7 @@ namespace xguimpl
 		/** Converts a button number and modifier state into the xgui button name ("left", "middle", "right") and modifier mask. */
 		static void decodeButtonEvent ( guint button, GdkModifierType state, std::string & button_name, int & status );
 
-		static void OnClickPressed ( GtkGestureClick * gesture, int n_press, double x, double y, Widget * xw );
-		static void OnClickReleased ( GtkGestureClick * gesture, int n_press, double x, double y, Widget * xw );
+		static gboolean OnButtonEvent ( GtkEventControllerLegacy * ctrl, GdkEvent * event, Widget * xw );
 		static void OnMotion ( GtkEventControllerMotion * ctrl, double x, double y, Widget * xw );
 		static void OnEnter ( GtkEventControllerMotion * ctrl, double x, double y, Widget * xw );
 		static void OnLeave ( GtkEventControllerMotion * ctrl, Widget * xw );

@@ -26,9 +26,15 @@ namespace xguimpl
 		/** Status bar label, created on the first non empty "status-text" (GtkStatusbar is deprecated). */
 		GtkWidget * status;
 
-		/** Loop of the running modalRun(), NULL when the window is not running modally. */
-		GMainLoop * modal_loop;
-		int modal_response;
+		/** State of a running modalRun(); it lives on its stack, because the window may be destroyed meanwhile. */
+		struct ModalState
+		{
+			GMainLoop * loop;
+			int response;
+			bool window_destroyed;
+		};
+		/** The running modalRun(), NULL when the window is not running modally. */
+		ModalState * modal;
 
 		/** Last pointer position inside the window, used to place popup menus. */
 		double pointer_x, pointer_y;

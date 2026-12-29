@@ -18,6 +18,18 @@
 #include "image_impl.h"
 #include "row_style.h"
 
+/** Data key of the row shown by the label of a cell. */
+static char const * const CELL_ROW_KEY = "xgui-cell-row";
+
+/** Returns the row shown by the first bound label below a widget, or NULL. */
+static XguiRow * int_find_cell_row ( GtkWidget * w )
+{
+	XguiRow * row = (XguiRow *)g_object_get_data ( G_OBJECT(w), CELL_ROW_KEY );
+	for ( GtkWidget * c = gtk_widget_get_first_child(w); !row && c; c = gtk_widget_get_next_sibling(c) )
+		row = int_find_cell_row(c);
+	return row;
+}
+
 static float int_map_align ( std::string const & alignment )
 {
 	if (alignment == "right") return 1.0f;
@@ -152,6 +164,14 @@ namespace xguimpl
 		return (int)pos;
 	}
 
+	XguiRow * List::rowAt ( double x, double y )
+	{
+		GtkWidget * w = gtk_widget_pick ( GTK_WIDGET(column_view), x, y, GTK_PICK_DEFAULT );
+		while ( w && (w != GTK_WIDGET(column_view)) && g_strcmp0 ( gtk_widget_get_css_name(w), "row" ) )
+			w = gtk_widget_get_parent(w);
+		return ( w && (w != GTK_WIDGET(column_view)) ) ? int_find_cell_row(w) : 0;
+	}
+
 	ListColumn * List::findColumn ( std::string const &name )
 	{
 		for ( std::vector<ListColumn *>::iterator c = columns.begin(); c != columns.end(); ++c )
@@ -162,6 +182,7 @@ namespace xguimpl
 	void List::bindLabel ( GtkLabel * label, XguiRow * row, int field )
 	{
 		xgui::Model * node = xgui_row_get_node(row);
+		g_object_set_data ( G_OBJECT(label), CELL_ROW_KEY, row );
 		gtk_label_set_text ( label, int_field(node, field).c_str() );
 		applyLabelStyle ( label, this_list->styleman_, node->getStyle() );
 	}
@@ -267,11 +288,13 @@ namespace xguimpl
 	void List::refresh()
 	{
 		xgui::Model * model = this_list->getModel();
-		if ( (!store) || (!model) ) return;
+		if ( !store ) return;
 
+		// Without a model the rows are cleared. The new rows are not selected
+		clearSelectionsCache();
 		rows.clear();
 		std::vector<gpointer> items;
-		for ( xgui::Model::iterator iter = model->begin(); iter != model->end(); ++iter ) {
+		if ( model ) for ( xgui::Model::iterator iter = model->begin(); iter != model->end(); ++iter ) {
 			xgui::Model * child = dynamic_cast<xgui::Model *>(*iter);
 			if ( !child || rows.count(child) ) continue;
 			XguiRow * row = xgui_row_new ( child );
@@ -315,6 +338,18 @@ namespace xguimpl
 		g_object_unref ( col->column );
 
 		columns.push_back ( col );
+		expandLastColumn();
+	}
+
+	void List::expandLastColumn ()
+	{
+		GListModel * all = gtk_column_view_get_columns ( column_view );
+		guint n = g_list_model_get_n_items ( all );
+		for ( guint i = 0; i < n; ++i ) {
+			GtkColumnViewColumn * column = GTK_COLUMN_VIEW_COLUMN ( g_list_model_get_item ( all, i ) );
+			gtk_column_view_column_set_expand ( column, i + 1 == n );
+			g_object_unref ( column );
+		}
 	}
 
 	bool List::delColumn ( const std::string & column_name )
@@ -326,6 +361,7 @@ namespace xguimpl
 			if ( *c == col ) { columns.erase(c); break; }
 		// Removing the column releases it, and with it the ListColumn
 		gtk_column_view_remove_column ( column_view, col->column );
+		expandLastColumn();
 		return true;
 	}
 

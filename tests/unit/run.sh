@@ -40,6 +40,7 @@ BROADWAY_PORT=:97
 _gui_check() {
 	local name="$1" src="$2"; shift 2
 	if [ -z "$LIB_BUILT" ]; then
+		command -v gtk4-broadwayd > /dev/null || { echo "FAIL: gtk4-broadwayd not found (Debian/Ubuntu package libgtk-4-bin), GUI checks cannot run"; exit 1; }
 		make -B -j8 -f Makefile.gtk lib CPPFLAGS="-g -w -fPIC -D_DEBUG -O0 -D_GLIBCXX_ASSERTIONS" > "$OUT/lib.log" 2>&1 || { echo "FAIL: libxgui build"; tail -20 "$OUT/lib.log"; FAILED=1; return; }
 		gtk4-broadwayd $BROADWAY_PORT > /dev/null 2>&1 &
 		BROADWAYD_PID=$!
@@ -135,6 +136,14 @@ _gui_check "GtkApplication lifecycle and nested Run/Quit" tests/unit/app_lifecyc
 _gui_check "menu items are driven by actions" tests/unit/menu_actions_test.cpp
 _gui_check "toolbar buttons" tests/unit/toolbar_test.cpp
 _gui_check "DndList drag and drop" tests/unit/dnd_test.cpp
+
+# GTK 4 review: model changes, tree state, UTF-8 text, dates, modal windows, box packing
+_gui_check "views follow model changes without stale rows" tests/unit/view_model_test.cpp
+_gui_check "tree state of hidden rows, sort and leaves" tests/unit/tree_state_test.cpp
+_gui_check "text events use UTF-8 positions" tests/unit/text_utf8_test.cpp
+_gui_check "calendar date property" tests/unit/calendar_test.cpp
+_gui_check "modal window destroyed while running" tests/unit/modal_destroy_test.cpp
+_gui_check "box children expand only on request" tests/unit/box_expand_test.cpp
 
 # Smoke test: all JSON examples load
 _gui_check "JSON examples load" tests/unit/examples_test.cpp

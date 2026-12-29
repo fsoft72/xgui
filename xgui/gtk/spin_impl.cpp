@@ -11,6 +11,7 @@
 //
 
 #include "spin_impl.h"
+#include "text_edit.h"
 #include "callback.h"
 
 namespace xguimpl
@@ -122,8 +123,7 @@ namespace xguimpl
 		g_signal_handlers_block_by_func ( G_OBJECT ( e->widget ), (void*)OnValueChanged, e );
 		bool text_approved = true;
 	
-		std::string text_after_change = gtk_editable_get_text( GTK_EDITABLE(editable) );
-		text_after_change.insert(*position, new_text, new_text_length);
+		std::string text_after_change = textAfterInsert( GTK_EDITABLE(editable), new_text, new_text_length, *position );
 	
 		xgui::Callback * base_cb = e->this_widget->getEvent("onchange");
 		if (base_cb) {
@@ -150,8 +150,7 @@ namespace xguimpl
 		g_signal_handlers_block_by_func ( G_OBJECT ( e->widget ), (void*)OnValueChanged, e );
 		bool deletion_approved = true;
 	
-		std::string text_after_change = gtk_editable_get_text( GTK_EDITABLE(editable) );
-		text_after_change.erase(start_pos, end_pos - start_pos);
+		std::string text_after_change = textAfterDelete( editable, start_pos, end_pos );
 	
 		xgui::TextCallback * cb = dynamic_cast<xgui::TextCallback *>(e->this_widget->getEvent("onchange"));
 		if ( cb ) 

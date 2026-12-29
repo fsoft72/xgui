@@ -91,6 +91,10 @@ namespace xguimpl
 		XguiRow * rowOf ( xgui::Model * node );
 		/** Returns the position of a row in the store, or -1. */
 		int positionOf ( XguiRow * row );
+		/** Returns the row shown at a point of the column view, or NULL. */
+		XguiRow * rowAt ( double x, double y );
+		/** Gives the space left by the other columns to the last one, as the GTK 3 tree view did. */
+		void expandLastColumn ();
 		/** Shows the text and style of a model node in the label of a cell. */
 		void bindLabel ( GtkLabel * label, XguiRow * row, int field );
 		/** Shows the icon of the style of a model node in the picture of a cell. */

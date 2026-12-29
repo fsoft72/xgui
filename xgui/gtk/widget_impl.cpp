@@ -12,6 +12,9 @@
 
 #include "widget_impl.h"
 #include "callback.h"
+#include "container.h"
+
+#include <cmath>
 
 /** The widget that got the last button press, used to detect clicks (press and release on the same widget). */
 static xguimpl::Widget * last_pressed_widget = 0;
@@ -21,7 +24,7 @@ static guint last_key_pressed = 0;
 
 /**
  * Returns false when the event being handled by the controller was already handled by another widget.
- * GTK delivers an event to the controllers of the target widget and of its ancestors (bubble phase):
+ * GTK delivers an event to the controllers of the target widget and of its ancestors:
  * click, double click and key events are reported only for the innermost widget, as with GTK 3.
  */
 static bool int_first_handler ( GtkEventController * ctrl )
@@ -75,7 +78,8 @@ namespace xguimpl
 
 	Widget::Widget(GtkWidget * real_w)
 	: this_widget(0), widget(real_w), last_w(0), last_h(0),
-	  click_gesture(0), motion_controller(0), key_controller(0), focus_controller(0), resize_tick_id(0)
+	  button_controller(0), motion_controller(0), key_controller(0), focus_controller(0), resize_tick_id(0),
+	  press_time(0), press_button(0), press_count(0), press_x(0), press_y(0)
 	{
 		g_signal_connect ( G_OBJECT ( widget ), "destroy", G_CALLBACK ( OnDestroy ), this );
 	}
@@ -87,7 +91,7 @@ namespace xguimpl
 
 		// The GTK widget may outlive this object while it is disposed: no handler may reach it any more
 		if ( resize_tick_id ) gtk_widget_remove_tick_callback(widget, resize_tick_id);
-		if ( click_gesture ) g_signal_handlers_disconnect_by_data(click_gesture, this);
+		if ( button_controller ) g_signal_handlers_disconnect_by_data(button_controller, this);
 		if ( motion_controller ) g_signal_handlers_disconnect_by_data(motion_controller, this);
 		if ( key_controller ) g_signal_handlers_disconnect_by_data(key_controller, this);
 		if ( focus_controller ) g_signal_handlers_disconnect_by_data(focus_controller, this);
@@ -252,15 +256,20 @@ namespace xguimpl
 		return false;
 	}
 
-	void Widget::ensureClickGesture()
+	void Widget::addInputController ( GtkEventController * ctrl )
 	{
-		if ( click_gesture ) return;
-		click_gesture = gtk_gesture_click_new();
-		// Button 0: report every mouse button, not only the primary one
-		gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click_gesture), 0);
-		g_signal_connect ( click_gesture, "pressed", G_CALLBACK ( OnClickPressed ), this );
-		g_signal_connect ( click_gesture, "released", G_CALLBACK ( OnClickReleased ), this );
-		gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(click_gesture));
+		bool is_container = dynamic_cast<xgui::Container *>(this_widget) != 0;
+		gtk_event_controller_set_propagation_phase(ctrl, is_container ? GTK_PHASE_BUBBLE : GTK_PHASE_CAPTURE);
+		gtk_widget_add_controller(widget, ctrl);
+	}
+
+	void Widget::ensureButtonController()
+	{
+		if ( button_controller ) return;
+		// Not a GtkGestureClick: it is cancelled, losing the release, when a GTK widget claims the click (e.g. any button)
+		button_controller = gtk_event_controller_legacy_new();
+		g_signal_connect ( button_controller, "event", G_CALLBACK ( OnButtonEvent ), this );
+		addInputController(button_controller);
 	}
 
 	void Widget::ensureMotionController()
@@ -279,7 +288,7 @@ namespace xguimpl
 		key_controller = gtk_event_controller_key_new();
 		g_signal_connect ( key_controller, "key-pressed", G_CALLBACK ( OnKeyPressed ), this );
 		g_signal_connect ( key_controller, "key-released", G_CALLBACK ( OnKeyReleased ), this );
-		gtk_widget_add_controller(widget, key_controller);
+		addInputController(key_controller);
 	}
 
 	void Widget::ensureFocusController()
@@ -309,7 +318,7 @@ namespace xguimpl
 			return true;
 		}
 		else if ( (name == "onmousedown") || (name == "onmouseup") || (name == "onmouseclick") || (name == "onmousedblclick") ) {
-			ensureClickGesture();
+			ensureButtonController();
 			return true;
 		}
 		else if ( (name == "onkeydown") || (name == "onkeyup") || (name == "onkeypress") ) {
@@ -434,23 +443,43 @@ namespace xguimpl
 		return cb && !cb->call(this_widget, key_name);
 	}
 
-	void Widget::OnClickPressed ( GtkGestureClick * gesture, int n_press, double x, double y, Widget * xw )
+	bool Widget::isOwnEvent ( GtkEventController * ctrl )
 	{
-		GtkEventController * ctrl = GTK_EVENT_CONTROLLER(gesture);
-		guint button = gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture));
-		GdkModifierType state = gtk_event_controller_get_current_event_state(ctrl);
-
-		if ( xw->dispatchPress(button, state, n_press, int_first_handler(ctrl)) )
-			gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+		GdkEvent * event = gtk_event_controller_get_current_event(ctrl);
+		GtkNative * native = gtk_widget_get_native(widget);
+		return !event || !native || (gdk_event_get_surface(event) == gtk_native_get_surface(native));
 	}
 
-	void Widget::OnClickReleased ( GtkGestureClick * gesture, int n_press, double x, double y, Widget * xw )
+	int Widget::countPress ( guint button, guint32 time, double x, double y )
 	{
-		GtkEventController * ctrl = GTK_EVENT_CONTROLLER(gesture);
-		guint button = gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture));
-		GdkModifierType state = gtk_event_controller_get_current_event_state(ctrl);
+		int max_time = 0, max_distance = 0;
+		g_object_get(gtk_widget_get_settings(widget), "gtk-double-click-time", &max_time, "gtk-double-click-distance", &max_distance, NULL);
 
-		xw->dispatchRelease(button, state, int_first_handler(ctrl));
+		bool consecutive = (press_count > 0) && (press_count < 3) && (button == press_button) && (time - press_time <= (guint32)max_time)
+		                && (std::fabs(x - press_x) <= max_distance) && (std::fabs(y - press_y) <= max_distance);
+		press_count = consecutive ? press_count + 1 : 1;
+		press_button = button;
+		press_time = time;
+		press_x = x;
+		press_y = y;
+		return press_count;
+	}
+
+	gboolean Widget::OnButtonEvent ( GtkEventControllerLegacy * legacy, GdkEvent * event, Widget * xw )
+	{
+		GtkEventController * ctrl = GTK_EVENT_CONTROLLER(legacy);
+		GdkEventType type = gdk_event_get_event_type(event);
+		if ( (type != GDK_BUTTON_PRESS) && (type != GDK_BUTTON_RELEASE) ) return FALSE;
+		if ( !xw->isOwnEvent(ctrl) ) return FALSE;
+
+		guint button = gdk_button_event_get_button(event);
+		GdkModifierType state = gdk_event_get_modifier_state(event);
+		if ( type == GDK_BUTTON_RELEASE ) return xw->dispatchRelease(button, state, int_first_handler(ctrl));
+
+		double x = 0, y = 0;
+		gdk_event_get_position(event, &x, &y);
+		int n_press = xw->countPress(button, gdk_event_get_time(event), x, y);
+		return xw->dispatchPress(button, state, n_press, int_first_handler(ctrl));
 	}
 
 	void Widget::OnMotion ( GtkEventControllerMotion * ctrl, double x, double y, Widget * xw )
@@ -473,11 +502,13 @@ namespace xguimpl
 
 	gboolean Widget::OnKeyPressed ( GtkEventControllerKey * ctrl, guint keyval, guint keycode, GdkModifierType state, Widget * xw )
 	{
+		if ( !xw->isOwnEvent(GTK_EVENT_CONTROLLER(ctrl)) ) return FALSE;
 		return xw->dispatchKey(keyval, true, int_first_handler(GTK_EVENT_CONTROLLER(ctrl)));
 	}
 
 	void Widget::OnKeyReleased ( GtkEventControllerKey * ctrl, guint keyval, guint keycode, GdkModifierType state, Widget * xw )
 	{
+		if ( !xw->isOwnEvent(GTK_EVENT_CONTROLLER(ctrl)) ) return;
 		xw->dispatchKey(keyval, false, int_first_handler(GTK_EVENT_CONTROLLER(ctrl)));
 	}
 
