@@ -10,7 +10,7 @@
       "children": [
         {
           "type": "tab",
-          "selected-index": "0",
+          "selected-num": "0",
           "expand": "1",
           "children": [
             {
@@ -170,7 +170,7 @@
                               "id": "demoSlider",
                               "min": "0",
                               "max": "100",
-                              "pos": "50"
+                              "value": "50"
                             }
                           ]
                         }
@@ -213,7 +213,7 @@
                               "id": "demoProgress",
                               "min": "0",
                               "max": "100",
-                              "pos": "75"
+                              "value": "75"
                             },
                             {
                               "type": "hbox",

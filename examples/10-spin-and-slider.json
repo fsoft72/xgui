@@ -26,7 +26,7 @@
                   "id": "tempSlider",
                   "min": "-10",
                   "max": "40",
-                  "pos": "20"
+                  "value": "20"
                 },
                 {
                   "type": "label",
@@ -67,14 +67,14 @@
                   "id": "brightnessSlider",
                   "min": "0",
                   "max": "100",
-                  "pos": "75"
+                  "value": "75"
                 },
                 {
                   "type": "progressbar",
                   "id": "brightnessBar",
                   "min": "0",
                   "max": "100",
-                  "pos": "75"
+                  "value": "75"
                 }
               ]
             }

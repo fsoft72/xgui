@@ -75,7 +75,7 @@ Sets or retrieves the ID of the currently selected page of the tab.
 
 ---
 
-### `selected-index` (Read/Write)
+### `selected-num` (Read/Write)
 
 Sets or retrieves the zero-based index of the currently selected page of the tab.
 

@@ -5,85 +5,84 @@
   "position": "center",
   "children": [
     {
-      "type": "vbox",
+      "type": "menu",
+      "id": "appMenu",
       "children": [
         {
-          "type": "menu",
-          "id": "appMenu",
-          "expand": "0",
+          "type": "menuitem",
+          "id": "project_menu",
+          "text": "Project",
           "children": [
             {
               "type": "menuitem",
-              "id": "project_menu",
-              "text": "Project",
+              "id": "new_project",
+              "text": "New Project..."
+            },
+            {
+              "type": "menuitem",
+              "id": "open_project",
+              "text": "Open Project..."
+            },
+            {
+              "type": "menuitem",
+              "id": "save_project",
+              "text": "Save Project"
+            },
+            {
+              "type": "menuitem",
+              "id": "sep1",
+              "item-type": "separator"
+            },
+            {
+              "type": "menuitem",
+              "id": "recent_menu",
+              "text": "Recent Projects",
               "children": [
                 {
                   "type": "menuitem",
-                  "id": "new_project",
-                  "text": "New Project..."
+                  "id": "recent1",
+                  "text": "Website Redesign"
                 },
                 {
                   "type": "menuitem",
-                  "id": "open_project",
-                  "text": "Open Project..."
-                },
-                {
-                  "type": "menuitem",
-                  "id": "save_project",
-                  "text": "Save Project"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "sep1",
-                  "type": "separator"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "recent_menu",
-                  "text": "Recent Projects",
-                  "children": [
-                    {
-                      "type": "menuitem",
-                      "id": "recent1",
-                      "text": "Website Redesign"
-                    },
-                    {
-                      "type": "menuitem",
-                      "id": "recent2",
-                      "text": "Mobile App v2"
-                    }
-                  ]
-                },
-                {
-                  "type": "menuitem",
-                  "id": "sep2",
-                  "type": "separator"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "quit",
-                  "text": "Quit"
+                  "id": "recent2",
+                  "text": "Mobile App v2"
                 }
               ]
             },
             {
               "type": "menuitem",
-              "id": "tools_menu",
-              "text": "Tools",
-              "children": [
-                {
-                  "type": "menuitem",
-                  "id": "preferences",
-                  "text": "Preferences"
-                }
-              ]
+              "id": "sep2",
+              "item-type": "separator"
+            },
+            {
+              "type": "menuitem",
+              "id": "quit",
+              "text": "Quit"
             }
           ]
         },
         {
+          "type": "menuitem",
+          "id": "tools_menu",
+          "text": "Tools",
+          "children": [
+            {
+              "type": "menuitem",
+              "id": "preferences",
+              "text": "Preferences"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "vbox",
+      "children": [
+        {
           "type": "tab",
           "id": "mainTabs",
-          "selected-index": "0",
+          "selected-num": "0",
           "expand": "1",
           "children": [
             {

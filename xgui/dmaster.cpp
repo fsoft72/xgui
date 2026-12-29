@@ -894,7 +894,7 @@ namespace xgui
 			registerInitProperty("id", true);
 			registerInitProperty("text", false);
 			registerInitProperty("icon", false);
-			registerInitProperty("type", false);
+			registerInitProperty("item-type", false);
 		}
 
 		virtual bool isInstanceable() { return false; }
@@ -962,7 +962,8 @@ namespace xgui
 				properties.erase(prop_i);
 			}
 	
-			if ( (prop_i = properties.find("type")) != properties.end() ) {
+			// "type" is the class of the JSON node, so the kind of item has its own key
+			if ( (prop_i = properties.find("item-type")) != properties.end() ) {
 				type = prop_i->second;
 				properties.erase(prop_i);
 			}

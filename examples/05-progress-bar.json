@@ -18,7 +18,7 @@
           "id": "downloadProgress",
           "min": "0",
           "max": "100",
-          "pos": "35"
+          "value": "35"
         }
       ]
     }

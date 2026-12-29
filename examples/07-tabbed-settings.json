@@ -10,7 +10,7 @@
         {
           "type": "tab",
           "id": "settingsTabs",
-          "selected-index": "0",
+          "selected-num": "0",
           "expand": "1",
           "children": [
             {

@@ -18,7 +18,7 @@
           "id": "volumeSlider",
           "min": "0",
           "max": "100",
-          "pos": "50"
+          "value": "50"
         }
       ]
     }

@@ -30,6 +30,12 @@ Adds a new menu item.
   - `"radio_begin"` - Pseudo-item (not visible) marking the beginning of a radio group
   - `"radio_end"` - Pseudo-item (not visible) marking the end of a radio group
 
+In a JSON file the menu must be a direct child of the window, next to the main container. The type of an item is given by `item-type`, because `type` is always the class of the JSON node:
+
+```json
+{ "type": "menuitem", "id": "wrap", "text": "Wrap", "item-type": "check" }
+```
+
 ---
 
 #### `void delItem(std::string const &id)`

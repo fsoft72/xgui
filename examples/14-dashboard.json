@@ -37,7 +37,7 @@
                           "id": "cpuProgress",
                           "min": "0",
                           "max": "100",
-                          "pos": "45"
+                          "value": "45"
                         },
                         {
                           "type": "label",
@@ -62,7 +62,7 @@
                           "id": "memProgress",
                           "min": "0",
                           "max": "100",
-                          "pos": "67"
+                          "value": "67"
                         },
                         {
                           "type": "label",
@@ -87,7 +87,7 @@
                           "id": "diskProgress",
                           "min": "0",
                           "max": "100",
-                          "pos": "82"
+                          "value": "82"
                         },
                         {
                           "type": "label",

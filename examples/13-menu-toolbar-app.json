@@ -5,120 +5,119 @@
   "position": "center",
   "children": [
     {
-      "type": "vbox",
+      "type": "menu",
+      "id": "mainMenu",
       "children": [
         {
-          "type": "menu",
-          "id": "mainMenu",
-          "expand": "0",
+          "type": "menuitem",
+          "id": "file_menu",
+          "text": "File",
           "children": [
             {
               "type": "menuitem",
-              "id": "file_menu",
-              "text": "File",
-              "children": [
-                {
-                  "type": "menuitem",
-                  "id": "new_item",
-                  "text": "New"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "open_item",
-                  "text": "Open..."
-                },
-                {
-                  "type": "menuitem",
-                  "id": "save_item",
-                  "text": "Save"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "saveas_item",
-                  "text": "Save As..."
-                },
-                {
-                  "type": "menuitem",
-                  "id": "sep1",
-                  "type": "separator"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "exit_item",
-                  "text": "Exit"
-                }
-              ]
+              "id": "new_item",
+              "text": "New"
             },
             {
               "type": "menuitem",
-              "id": "edit_menu",
-              "text": "Edit",
-              "children": [
-                {
-                  "type": "menuitem",
-                  "id": "undo_item",
-                  "text": "Undo"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "redo_item",
-                  "text": "Redo"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "sep2",
-                  "type": "separator"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "cut_item",
-                  "text": "Cut"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "copy_item",
-                  "text": "Copy"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "paste_item",
-                  "text": "Paste"
-                }
-              ]
+              "id": "open_item",
+              "text": "Open..."
             },
             {
               "type": "menuitem",
-              "id": "view_menu",
-              "text": "View",
-              "children": [
-                {
-                  "type": "menuitem",
-                  "id": "toolbar_check",
-                  "text": "Toolbar",
-                  "type": "check"
-                },
-                {
-                  "type": "menuitem",
-                  "id": "statusbar_check",
-                  "text": "Status Bar",
-                  "type": "check"
-                }
-              ]
+              "id": "save_item",
+              "text": "Save"
             },
             {
               "type": "menuitem",
-              "id": "help_menu",
-              "text": "Help",
-              "children": [
-                {
-                  "type": "menuitem",
-                  "id": "about_item",
-                  "text": "About"
-                }
-              ]
+              "id": "saveas_item",
+              "text": "Save As..."
+            },
+            {
+              "type": "menuitem",
+              "id": "sep1",
+              "item-type": "separator"
+            },
+            {
+              "type": "menuitem",
+              "id": "exit_item",
+              "text": "Exit"
             }
           ]
         },
+        {
+          "type": "menuitem",
+          "id": "edit_menu",
+          "text": "Edit",
+          "children": [
+            {
+              "type": "menuitem",
+              "id": "undo_item",
+              "text": "Undo"
+            },
+            {
+              "type": "menuitem",
+              "id": "redo_item",
+              "text": "Redo"
+            },
+            {
+              "type": "menuitem",
+              "id": "sep2",
+              "item-type": "separator"
+            },
+            {
+              "type": "menuitem",
+              "id": "cut_item",
+              "text": "Cut"
+            },
+            {
+              "type": "menuitem",
+              "id": "copy_item",
+              "text": "Copy"
+            },
+            {
+              "type": "menuitem",
+              "id": "paste_item",
+              "text": "Paste"
+            }
+          ]
+        },
+        {
+          "type": "menuitem",
+          "id": "view_menu",
+          "text": "View",
+          "children": [
+            {
+              "type": "menuitem",
+              "id": "toolbar_check",
+              "text": "Toolbar",
+              "item-type": "check"
+            },
+            {
+              "type": "menuitem",
+              "id": "statusbar_check",
+              "text": "Status Bar",
+              "item-type": "check"
+            }
+          ]
+        },
+        {
+          "type": "menuitem",
+          "id": "help_menu",
+          "text": "Help",
+          "children": [
+            {
+              "type": "menuitem",
+              "id": "about_item",
+              "text": "About"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "vbox",
+      "children": [
         {
           "type": "toolbar",
           "id": "mainToolbar",
