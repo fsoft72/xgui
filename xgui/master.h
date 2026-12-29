@@ -51,6 +51,7 @@ namespace xgui
 			static Master * instance_;
 			static std::string application_id_;
 			static bool application_unique_;
+			static std::string color_scheme_;
 			xguimpl::Master * master_impl_;
 			int loop_level_;
 
@@ -79,6 +80,16 @@ namespace xgui
 			 * @param unique true to allow a single running instance of the application
 			 */
 			DLLEXPORT static void SetApplicationId(std::string const &id, bool unique = false);
+
+			/**
+			 * Chooses the light or dark look of all the windows, also while they are shown.
+			 * @param scheme "system" (follows the desktop, the default), "light" or "dark"
+			 */
+			DLLEXPORT static void SetColorScheme(std::string const &scheme);
+			/** Returns the scheme chosen with SetColorScheme(): "system", "light" or "dark". */
+			DLLEXPORT static std::string const &GetColorScheme();
+			/** Returns true when the windows currently have the dark look. */
+			DLLEXPORT static bool IsDarkMode();
 
 			DLLEXPORT static void Quit();
 			DLLEXPORT static int Run();

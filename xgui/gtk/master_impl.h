@@ -28,6 +28,9 @@ namespace xguimpl
 		bool app_running;
 		/** Main loops of the nested Run() levels, innermost last. */
 		std::vector<GMainLoop *> loops;
+		/** Session bus and subscription used to follow the desktop color scheme, 0 when it is not followed. */
+		GDBusConnection * portal_bus;
+		guint portal_subscription;
 
 		Master ( xgui::Master * master );
 		~Master();
@@ -38,6 +41,9 @@ namespace xguimpl
 		int run();
 		bool quit();
 		void registerIdleCallback ( xgui::Callback * cbk, xgui::Widget * wid );
+
+		void setColorScheme(std::string const &scheme);
+		bool isDarkMode();
 
 		void initThreads();
 		void quitThreads();

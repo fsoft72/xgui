@@ -15,8 +15,9 @@ CppFCallback cb_on_window_close(OnWindowClose);
 void printUsage(const char* programName)
 {
 	std::cout << "XGUI Example Viewer - Load and display JSON GUI definitions\n\n";
-	std::cout << "Usage: " << programName << " <json-file>\n\n";
+	std::cout << "Usage: " << programName << " [--light|--dark] <json-file>\n\n";
 	std::cout << "Arguments:\n";
+	std::cout << "  --light, --dark  Force the light or dark look\n";
 	std::cout << "  <json-file>    Path to JSON file containing GUI definition\n\n";
 	std::cout << "Examples:\n";
 	std::cout << "  " << programName << " examples/01-simple-button.json\n";
@@ -25,13 +26,19 @@ void printUsage(const char* programName)
 
 int main(int argc, char* argv[])
 {
+	std::string jsonFile;
+	std::string colorScheme;
+	for (int i = 1; i < argc; ++i) {
+		std::string arg = argv[i];
+		if (arg == "--light" || arg == "--dark") colorScheme = arg.substr(2);
+		else jsonFile = arg;
+	}
+
 	// Check if a JSON file was provided
-	if (argc < 2) {
+	if (jsonFile.empty()) {
 		printUsage(argv[0]);
 		return 1;
 	}
-
-	std::string jsonFile = argv[1];
 
 	// Check if file exists by attempting to open it
 	std::ifstream testFile(jsonFile.c_str());
@@ -56,6 +63,9 @@ int main(int argc, char* argv[])
 		std::cerr << "Please check that the file contains valid JSON GUI definition.\n";
 		return 1;
 	}
+
+	// The command line wins over the "color-scheme" of the file
+	if (!colorScheme.empty()) Master::SetColorScheme(colorScheme);
 
 	std::cout << "Successfully loaded: " << loadedObj->className() << std::endl;
 

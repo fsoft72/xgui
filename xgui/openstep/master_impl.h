@@ -39,6 +39,10 @@ namespace xguimpl
 		bool quit();
 		void registerIdleCallback ( xgui::Callback * cbk, xgui::Widget * wid );
 
+		/** Not supported by this backend: the look does not change. */
+		void setColorScheme(std::string const &) {}
+		bool isDarkMode() { return false; }
+
 		void initThreads();
 		void quitThreads();
 

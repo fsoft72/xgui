@@ -61,7 +61,7 @@ int main() {
 
 #### Linux/GTK
 
-- `libgtk-4-dev` (GTK 4.12 or newer)
+- `libgtk-4-dev` (GTK 4.20 or newer)
 - `swig` (optional, for Python bindings)
 - `python3-dev` (optional, for Python bindings)
 - `gtk4-broadwayd` (optional, for the headless unit tests; package `libgtk-4-bin` on Debian/Ubuntu)

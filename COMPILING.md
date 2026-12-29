@@ -10,7 +10,7 @@ For detailed macOS compilation instructions, see [COMPILING_MACOS.md](COMPILING_
 ## Dependencies
 
 ### Linux/GTK
-	1 - libgtk-4-dev (GTK 4.12 or newer, developed and tested with GTK 4.20)
+	1 - libgtk-4-dev (GTK 4.20 or newer)
 	2 - swig (optional for Python bindings)
 	3 - python3-dev (optional for Python bindings)
 	4 - gtk4-broadwayd (optional, package libgtk-4-bin on Debian/Ubuntu, to run the unit tests on a headless display: make -f Makefile.gtk unit)

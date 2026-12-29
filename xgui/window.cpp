@@ -31,6 +31,8 @@ static void Window_set(xgui::Object * o, std::string const &name, std::string co
 
 	if ( name == "icon" )
 		self->setIcon(xgui::Master::LoadImage(val));
+	else if ( name == "color-scheme" )
+		xgui::Master::SetColorScheme(val);
 	else
 		impl->set_window_prop(name, val);
 }
@@ -47,6 +49,8 @@ static void Window_get(xgui::Object * o, std::string const &name, std::string &d
 		else
 			dest = "";
 	}
+	else if ( name == "color-scheme" )
+		dest = xgui::Master::GetColorScheme();
 	else
 		impl->get_window_prop(name, dest);
 }
@@ -64,6 +68,8 @@ namespace xgui
 		registerProperty("border", Window_set, Window_get, true);
 		registerProperty("status-text", Window_set, Window_get, true);
 		registerProperty("icon", Window_set, Window_get, true);
+		// It belongs to the whole application, so it is not part of the dump of a window
+		registerProperty("color-scheme", Window_set, Window_get, false);
 
 		registerMethod("show", new DMethod0< Type<int>, Window >(&Window::show));
 		registerMethod("modalRun", new DMethod0< Type<int>, Window >(&Window::modalRun));

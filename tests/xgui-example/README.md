@@ -33,11 +33,12 @@ The binary will be created in the `output/` directory.
 ## Usage
 
 ```bash
-./output/xgui-example <json-file>
+./output/xgui-example [--light|--dark] <json-file>
 ```
 
 ### Arguments
 
+- `--light`, `--dark` - Force the light or dark look (default: the `color-scheme` of the file, or the desktop preference)
 - `<json-file>` - Path to a JSON file containing a XGUI GUI definition
 
 ### Examples

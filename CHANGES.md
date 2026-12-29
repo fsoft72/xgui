@@ -89,3 +89,5 @@
 - All the files in `examples` use LF line endings.
 - Fixed `Master::Quit()` called by an `onclose` callback: it never returned (the process kept running at full CPU after closing the window), because GTK delays the destruction of a window while it is closing. `DestroyWidget()` now disposes windows at once. New `close_quit_test`.
 - Fixed use after free when a Combobox, List or Tree is destroyed with its window: they keep a reference to their inner widgets, which GTK releases before "destroy" is emitted.
+- Light and dark mode: `Master::SetColorScheme()` (`system`, `light`, `dark`), `GetColorScheme()` and `IsDarkMode()`, the `color-scheme` window property for JSON files, `--light` and `--dark` in `xgui-example`. The default is `system`: applications follow the desktop preference, read from the desktop portal, also when it changes. New `color_scheme_test`.
+- The GTK backend now requires GTK 4.20 or newer.

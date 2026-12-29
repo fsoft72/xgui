@@ -18,6 +18,19 @@
 #include <cctype>
 #include <cerrno>
 
+#if !GTK_CHECK_VERSION(4, 20, 0)
+#	error "The GTK backend of xgui requires GTK 4.20 or newer"
+#endif
+
+/* Desktop portal giving the color scheme preference of the user */
+static char const * const PORTAL_NAME = "org.freedesktop.portal.Desktop";
+static char const * const PORTAL_PATH = "/org/freedesktop/portal/desktop";
+static char const * const PORTAL_SETTINGS = "org.freedesktop.portal.Settings";
+static char const * const PORTAL_NAMESPACE = "org.freedesktop.appearance";
+static char const * const PORTAL_KEY = "color-scheme";
+/** A portal that does not answer must not hold the start of the application. */
+static int const PORTAL_TIMEOUT_MS = 500;
+
 struct IdleCallbackParameter
 {
 	IdleCallbackParameter(xgui::Callback * c, xgui::Widget * w) : cbk(c), wid(w) {}
@@ -52,6 +65,48 @@ static GtkWindow * int_transient_parent ( xgui::Window * parent )
 {
 	if ( !parent ) return NULL;
 	return GTK_WINDOW(parent->getImpl()->widget);
+}
+
+/** Applies a color scheme to all the windows; DEFAULT gives the choice back to GTK. */
+static void int_apply_color_scheme ( GtkInterfaceColorScheme scheme )
+{
+	GtkSettings * settings = gtk_settings_get_default();
+	if ( !settings ) return;
+
+	if ( scheme == GTK_INTERFACE_COLOR_SCHEME_DEFAULT )
+		gtk_settings_reset_property(settings, "gtk-interface-color-scheme");
+	else
+		g_object_set(settings, "gtk-interface-color-scheme", scheme, NULL);
+}
+
+/** Applies the preference sent by the portal: 1 is dark, 2 is light, anything else is no preference. */
+static void int_apply_portal_value ( GVariant * value )
+{
+	// Read() nests the value in one more variant than SettingChanged
+	GVariant * inner = g_variant_ref(value);
+	while ( g_variant_is_of_type(inner, G_VARIANT_TYPE_VARIANT) ) {
+		GVariant * next = g_variant_get_variant(inner);
+		g_variant_unref(inner);
+		inner = next;
+	}
+
+	guint32 preference = g_variant_is_of_type(inner, G_VARIANT_TYPE_UINT32) ? g_variant_get_uint32(inner) : 0;
+	g_variant_unref(inner);
+
+	int_apply_color_scheme(preference == 1 ? GTK_INTERFACE_COLOR_SCHEME_DARK
+	                     : preference == 2 ? GTK_INTERFACE_COLOR_SCHEME_LIGHT : GTK_INTERFACE_COLOR_SCHEME_DEFAULT);
+}
+
+/** The user changed a desktop setting of the appearance namespace. */
+static void int_on_portal_changed ( GDBusConnection *, const gchar *, const gchar *, const gchar *, const gchar *, GVariant * parameters, gpointer )
+{
+	if ( !g_variant_is_of_type(parameters, G_VARIANT_TYPE("(ssv)")) ) return;
+
+	const gchar * key = NULL;
+	GVariant * value = NULL;
+	g_variant_get(parameters, "(&s&sv)", NULL, &key, &value);
+	if ( g_strcmp0(key, PORTAL_KEY) == 0 ) int_apply_portal_value(value);
+	g_variant_unref(value);
 }
 
 /** The application needs an activate handler, otherwise GIO warns on g_application_run(). */
@@ -189,7 +244,7 @@ namespace xguimpl
 	}
 
 	Master::Master(xgui::Master * master)
-	: threaded(false), master_(master), app(0), registered(false), app_running(false)
+	: threaded(false), master_(master), app(0), registered(false), app_running(false), portal_bus(0), portal_subscription(0)
 	{
 		DMESSAGE("XGUI Initialized");
 
@@ -226,10 +281,53 @@ namespace xguimpl
 			g_main_loop_quit(*l);
 		loops.clear();
 
+		if (portal_subscription) g_dbus_connection_signal_unsubscribe(portal_bus, portal_subscription);
+		if (portal_bus) g_object_unref(portal_bus);
+
 		if (current_app == app) current_app = NULL;
 		g_application_release(G_APPLICATION(app));
 		g_application_quit(G_APPLICATION(app));
 		g_object_unref(app);
+	}
+
+	void Master::setColorScheme(std::string const &scheme)
+	{
+		if (portal_subscription) {
+			g_dbus_connection_signal_unsubscribe(portal_bus, portal_subscription);
+			portal_subscription = 0;
+		}
+
+		if (scheme != "system") {
+			int_apply_color_scheme(scheme == "dark" ? GTK_INTERFACE_COLOR_SCHEME_DARK : GTK_INTERFACE_COLOR_SCHEME_LIGHT);
+			return;
+		}
+
+		// GTK does not know the preference of the desktop on X11, so it is read from the portal. A missing bus or
+		// portal is not an error: the choice is left to GTK
+		int_apply_color_scheme(GTK_INTERFACE_COLOR_SCHEME_DEFAULT);
+		if (!portal_bus) portal_bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+		if (!portal_bus) return;
+
+		portal_subscription = g_dbus_connection_signal_subscribe(portal_bus, PORTAL_NAME, PORTAL_SETTINGS, "SettingChanged",
+			PORTAL_PATH, PORTAL_NAMESPACE, G_DBUS_SIGNAL_FLAGS_NONE, int_on_portal_changed, NULL, NULL);
+		GVariant * reply = g_dbus_connection_call_sync(portal_bus, PORTAL_NAME, PORTAL_PATH, PORTAL_SETTINGS, "Read",
+			g_variant_new("(ss)", PORTAL_NAMESPACE, PORTAL_KEY), G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, PORTAL_TIMEOUT_MS, NULL, NULL);
+		if (!reply) return;
+
+		GVariant * value = g_variant_get_child_value(reply, 0);
+		int_apply_portal_value(value);
+		g_variant_unref(value);
+		g_variant_unref(reply);
+	}
+
+	bool Master::isDarkMode()
+	{
+		GtkSettings * settings = gtk_settings_get_default();
+		if (!settings) return false;
+
+		GtkInterfaceColorScheme scheme = GTK_INTERFACE_COLOR_SCHEME_DEFAULT;
+		g_object_get(settings, "gtk-interface-color-scheme", &scheme, NULL);
+		return scheme == GTK_INTERFACE_COLOR_SCHEME_DARK;
 	}
 
 	void Master::initThreads()

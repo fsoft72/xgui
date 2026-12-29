@@ -105,6 +105,12 @@ Returns the image displayed in the window title bar, or NULL if no image is disp
 
 ## Properties
 
+### `color-scheme` (Read/Write)
+
+Light or dark look: `"system"`, `"light"` or `"dark"`. It applies to the whole application, see `Master::SetColorScheme()`.
+
+---
+
 ### `text` (Read/Write)
 
 Sets or retrieves the text displayed on the window title bar.

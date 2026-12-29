@@ -34,11 +34,13 @@ namespace xgui {
 	Master * Master::instance_ = 0;
 	std::string Master::application_id_;
 	bool Master::application_unique_ = false;
+	std::string Master::color_scheme_ = "system";
 
 	Master::Master()
 	: master_impl_(0), loop_level_(0)
 	{
 		master_impl_ = new xguimpl::Master(this);
+		master_impl_->setColorScheme(color_scheme_);
 	}
 
 	Master::~Master()
@@ -100,6 +102,21 @@ namespace xgui {
 		Master::application_id_ = id;
 		Master::application_unique_ = unique;
 	}
+
+	DLLEXPORT void Master::SetColorScheme(std::string const &scheme)
+	{
+		if ( (scheme != "system") && (scheme != "light") && (scheme != "dark") ) {
+			XGUI_ERROR("Unknown color scheme '" << scheme << "', use system, light or dark");
+			return;
+		}
+
+		// Without an instance the constructor applies it
+		Master::color_scheme_ = scheme;
+		if (Master::instance_) Master::instance_->master_impl_->setColorScheme(scheme);
+	}
+
+	DLLEXPORT std::string const &Master::GetColorScheme() { return Master::color_scheme_; }
+	DLLEXPORT bool Master::IsDarkMode() { return Master::Instance()->master_impl_->isDarkMode(); }
 
 	DLLEXPORT void Master::Quit()
 	{

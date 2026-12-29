@@ -146,6 +146,9 @@ _gui_check "modal window destroyed while running" tests/unit/modal_destroy_test.
 _gui_check "box children expand only on request" tests/unit/box_expand_test.cpp
 _gui_check "Quit from onclose ends the application" tests/unit/close_quit_test.cpp
 
+# Light and dark mode (needs dbus-daemon for its fake desktop portal)
+_gui_check "light, dark and desktop color scheme" tests/unit/color_scheme_test.cpp
+
 # Smoke test: all JSON examples load
 _gui_check "JSON examples load" tests/unit/examples_test.cpp
 

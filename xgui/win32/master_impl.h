@@ -63,6 +63,10 @@ namespace xguimpl
 
 		DLLEXPORT void redrawTopLevels();
 
+		/** Not supported by this backend: the look does not change. */
+		DLLEXPORT void setColorScheme(std::string const &) {}
+		DLLEXPORT bool isDarkMode() { return false; }
+
 		DLLEXPORT void initThreads();
 		DLLEXPORT void quitThreads();
 

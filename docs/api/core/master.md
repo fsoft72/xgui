@@ -41,6 +41,33 @@ When it is not called, the GTK backend uses `org.xgui.<program name>` and allows
 
 ---
 
+### Light and Dark Mode
+
+#### `static void SetColorScheme(std::string const &scheme)`
+
+Chooses the light or dark look of all the windows. It can be called at any time, also while the windows are shown.
+
+**Parameters:**
+- `scheme` - `"system"` (default: follows the preference of the desktop, also when it changes), `"light"` or `"dark"`. Any other value is reported and ignored.
+
+On the Win32 and OpenStep backends the look does not change.
+
+---
+
+#### `static std::string const &GetColorScheme()`
+
+**Returns:** The scheme set with `SetColorScheme()`.
+
+---
+
+#### `static bool IsDarkMode()`
+
+Tells which look is in use, also with the `"system"` scheme. Useful to choose the colors of a `StyleManager`, which do not change with the scheme.
+
+**Returns:** `true` if the windows are dark, `false` otherwise.
+
+---
+
 ### Event Loop
 
 #### `static void Quit()`
