@@ -93,6 +93,8 @@ namespace xguimpl
 			if ( g_signal_lookup ( "activate", GTK_TYPE_DROP_DOWN ) )
 				g_signal_connect ( dropdown, "activate", G_CALLBACK ( OnSubmit ), this );
 			gtk_box_append ( GTK_BOX(widget), dropdown );
+			// The box releases its children before "destroy" is emitted: unbuild() still needs them
+			g_object_ref ( dropdown );
 			return;
 		}
 
@@ -128,26 +130,31 @@ namespace xguimpl
 		gtk_widget_add_css_class ( widget, "linked" );
 		gtk_box_append ( GTK_BOX(widget), entry );
 		gtk_box_append ( GTK_BOX(widget), menu_button );
+		g_object_ref ( entry );
+		g_object_ref ( menu_button );
 	}
 
 	void Combobox::unbuild()
 	{
 		if ( dropdown ) {
 			g_signal_handlers_disconnect_by_data ( dropdown, this );
-			gtk_box_remove ( GTK_BOX(widget), dropdown );
+			detachWidget ( dropdown );
+			g_object_unref ( dropdown );
 			dropdown = 0;
 		}
 		if ( entry ) {
 			g_signal_handlers_disconnect_by_data ( gtk_editable_get_delegate ( GTK_EDITABLE ( entry ) ), this );
 			g_signal_handlers_disconnect_by_data ( entry, this );
-			gtk_box_remove ( GTK_BOX(widget), entry );
+			detachWidget ( entry );
+			g_object_unref ( entry );
 			entry = 0;
 		}
 		if ( menu_button ) {
 			gtk_menu_button_popdown ( GTK_MENU_BUTTON(menu_button) );
 			GtkWidget * list = (GtkWidget *)g_object_get_data ( G_OBJECT(menu_button), LIST_KEY );
 			if ( list ) g_signal_handlers_disconnect_by_data ( list, this );
-			gtk_box_remove ( GTK_BOX(widget), menu_button );
+			detachWidget ( menu_button );
+			g_object_unref ( menu_button );
 			menu_button = 0;
 		}
 		if ( list_selection ) {

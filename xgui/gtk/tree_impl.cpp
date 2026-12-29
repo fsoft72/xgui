@@ -114,6 +114,8 @@ namespace xguimpl
 		g_signal_connect ( tree_model, "items-changed", G_CALLBACK ( OnRowsChanged ), this );
 
 		gtk_scrolled_window_set_child ( GTK_SCROLLED_WINDOW ( widget ), GTK_WIDGET ( column_view ) );
+		// The scrolled window releases its child before "destroy" is emitted: the destructor still needs it
+		g_object_ref ( column_view );
 		gtk_scrolled_window_set_policy ( GTK_SCROLLED_WINDOW ( widget ), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC );
 	}
 
@@ -130,7 +132,8 @@ namespace xguimpl
 			g_object_unref ( row );
 		}
 		// Unbinds every cell: no factory callback may reach this object any more
-		if ( GTK_IS_WIDGET(column_view) ) gtk_column_view_set_model ( column_view, NULL );
+		gtk_column_view_set_model ( column_view, NULL );
+		g_object_unref ( column_view );
 
 		for ( std::map<xgui::Model *, GListStore *>::iterator s = child_stores.begin(); s != child_stores.end(); ++s )
 			g_object_unref ( s->second );

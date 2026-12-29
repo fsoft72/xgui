@@ -291,8 +291,14 @@ namespace xguimpl
 	{
 		GtkWidget * widget = GTK_WIDGET(w->getImpl()->widget);
 
-		if (GTK_IS_WINDOW(widget))
+		if (GTK_IS_WINDOW(widget)) {
+			// GTK holds a reference while it emits "close-request": dispose the window now, so that "destroy" is
+			// emitted (and the xgui objects are deleted) before returning, also when called by an onclose callback
+			g_object_ref(widget);
 			gtk_window_destroy(GTK_WINDOW(widget));
+			g_object_run_dispose(G_OBJECT(widget));
+			g_object_unref(widget);
+		}
 		else
 			detachWidget(widget);
 	}

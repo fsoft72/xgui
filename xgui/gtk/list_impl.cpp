@@ -110,18 +110,21 @@ namespace xguimpl
 		g_signal_connect ( gtk_column_view_get_sorter ( column_view ), "changed", G_CALLBACK ( OnSorterChanged ), this );
 
 		gtk_scrolled_window_set_child ( GTK_SCROLLED_WINDOW ( widget ), GTK_WIDGET ( column_view ) );
+		// The scrolled window releases its child before "destroy" is emitted: the destructor still needs it
+		g_object_ref ( column_view );
 		gtk_scrolled_window_set_policy ( GTK_SCROLLED_WINDOW ( widget ), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC );
 	}
 
 	List::~List()
 	{
 		if ( selection ) g_signal_handlers_disconnect_by_data ( selection, this );
-		if ( column_view && GTK_IS_WIDGET(column_view) ) {
+		if ( column_view ) {
 			g_signal_handlers_disconnect_by_data ( gtk_column_view_get_sorter ( column_view ), this );
 			// Unbinds every cell: no factory callback may reach this object any more
 			gtk_column_view_set_model ( column_view, NULL );
 			for ( std::vector<ListColumn *>::iterator c = columns.begin(); c != columns.end(); ++c )
 				(*c)->list = 0;
+			g_object_unref ( column_view );
 		}
 		if ( selection ) g_object_unref ( selection );
 		if ( store ) g_object_unref ( store );

@@ -87,3 +87,5 @@
 - JSON menu items accept `item-type` (`separator`, `check`, `radio_begin`, `radio_end`): the item type could not be given in JSON, because `type` is the class of the node.
 - JSON examples: Slider and Progressbar use `value` (not `pos`), Tab uses `selected-num` (not `selected-index`, also fixed in `tab.md`); the menus of examples 13 and 15 are children of the window, so they are created, with their separators and check items. `examples_test` now fails on unknown properties and refused nodes, and checks these menus.
 - All the files in `examples` use LF line endings.
+- Fixed `Master::Quit()` called by an `onclose` callback: it never returned (the process kept running at full CPU after closing the window), because GTK delays the destruction of a window while it is closing. `DestroyWidget()` now disposes windows at once. New `close_quit_test`.
+- Fixed use after free when a Combobox, List or Tree is destroyed with its window: they keep a reference to their inner widgets, which GTK releases before "destroy" is emitted.

@@ -144,6 +144,7 @@ _gui_check "text events use UTF-8 positions" tests/unit/text_utf8_test.cpp
 _gui_check "calendar date property" tests/unit/calendar_test.cpp
 _gui_check "modal window destroyed while running" tests/unit/modal_destroy_test.cpp
 _gui_check "box children expand only on request" tests/unit/box_expand_test.cpp
+_gui_check "Quit from onclose ends the application" tests/unit/close_quit_test.cpp
 
 # Smoke test: all JSON examples load
 _gui_check "JSON examples load" tests/unit/examples_test.cpp
